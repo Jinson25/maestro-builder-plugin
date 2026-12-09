@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" fill="none">
+  <defs>
+    <linearGradient id="mbGrad" x1="16" y1="16" x2="112" y2="112" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7C3AED"/>
+      <stop offset="100%" stop-color="#2563EB"/>
+    </linearGradient>
+  </defs>
+  <!-- Rounded container with ~10% margin -->
+  <rect x="14" y="14" width="100" height="100" rx="22" fill="url(#mbGrad)" stroke="#E2E8F0" stroke-width="4"/>
+  <!-- Screen layout grid blocks -->
+  <rect x="30" y="32" width="68" height="16" rx="5" fill="#FFFFFF"/>
+  <rect x="30" y="56" width="30" height="40" rx="5" fill="#DDD6FE"/>
+  <rect x="68" y="56" width="30" height="17" rx="5" fill="#FFFFFF"/>
+  <rect x="68" y="79" width="30" height="17" rx="5" fill="#93C5FD"/>
+</svg>

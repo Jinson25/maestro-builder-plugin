@@ -1,0 +1,12 @@
+{
+  "name": "maestro-builder",
+  "displayName": "Maestro Builder",
+  "description": "Deterministic ID/filename/action generators extracted from Maestro Screen Builder plus screen creation, migration (frontend <-> customer-portal), and validation workflows.",
+  "version": "1.0.0",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "/builder-screen Crea o edita una pantalla nativa del Builder usando IDs exactos",
+    "/builder-migrate Migra una pantalla de frontend (Cards) a customer-portal (Steps)",
+    "/builder-validate Valida estructura, nombres .tsx, imports y JSON de una pantalla"
+  ]
+}
