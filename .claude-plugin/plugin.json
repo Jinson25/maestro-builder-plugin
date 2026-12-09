@@ -1,0 +1,5 @@
+{
+  "name": "maestro-builder",
+  "version": "1.0.0",
+  "description": "Deterministic ID/filename/action generators extracted from Maestro Screen Builder plus screen creation, migration (frontend <-> customer-portal), and validation workflows."
+}
