@@ -12,7 +12,7 @@ Plugin multi-agente para generar, editar, migrar y validar pantallas de **Maestr
 | :--- | :--- |
 | `/builder` | Referencia rápida y enrutador (`/builder screen`, `/builder migrate`, `/builder validate`). |
 | `/builder-screen` | Crear o editar una pantalla nativa (`frontend` o `customer-portal`) o agregar campos, usando `scripts/builder-ids.mjs` y validando al final. |
-| `/builder-migrate` | Migrar una pantalla entre `frontend` (Cards) y `customer-portal` (Steps), incluyendo backend, `Grid`/`Steps` sin huérfanos, imports y validación. |
+| `/builder-migrate` | Copiar o migrar una pantalla entre cualquier par de proyectos del Builder (ej. `frontend` ↔ `customer-portal`), pidiendo rutas origen/destino y validando al final. |
 | `/builder-validate` | Ejecutar `scripts/validate-screen.mjs` sobre cualquier pantalla y obtener el diagnóstico + comando exacto para limpiar `localStorage` del Builder. |
 
 ---

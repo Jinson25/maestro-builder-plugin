@@ -6,7 +6,7 @@
   "logo": "assets/logo.svg",
   "suggestedPrompts": [
     "/builder-screen Crea o edita una pantalla nativa del Builder usando IDs exactos",
-    "/builder-migrate Migra una pantalla de frontend (Cards) a customer-portal (Steps)",
+    "/builder-migrate Copia o migra una pantalla entre dos proyectos del Builder",
     "/builder-validate Valida estructura, nombres .tsx, imports y JSON de una pantalla"
   ]
 }

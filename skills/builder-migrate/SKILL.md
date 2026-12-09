@@ -1,22 +1,65 @@
 ---
 name: builder-migrate
 description: >-
-  Migrate a Maestro Screen Builder screen between frontend (Backoffice Cards)
-  and customer-portal (Steps), keeping backend auth, Steps/Grid tree integrity,
-  exact IDs/filenames (via scripts/builder-ids.mjs), imports, and JSONs in sync.
+  Copy or migrate a Maestro Screen Builder screen between any two projects
+  (e.g. frontend <-> customer-portal, core <-> company), asking only for
+  source/destination paths, updating IDs, imports, layout, endpoints, and
+  validating with scripts/validate-screen.mjs.
 ---
 
-# Maestro Builder — Migrate Screen (`frontend` ↔ `customer-portal`)
+# Maestro Builder — Migrate / Copy Screen Between Projects
 
-Migrate screens cleanly between `frontend` (Cards) and `customer-portal` (Steps) without orphans, broken imports, or Builder Save errors.
+Copy or migrate any Maestro Screen Builder screen from one project/route to another without orphans, broken `PageContext` imports, or Builder Save errors.
 
 ## Hard Rules
-- **NEVER invent IDs, `.tsx` filenames, or `fetch`/`result` names by hand.** Run [builder-ids.mjs](./scripts/builder-ids.mjs) for every new `pageId`, `componentId`, `rowId`, `colId`, `importPath`, and portal action name.
-- **ALWAYS run [validate-screen.mjs](./scripts/validate-screen.mjs)** on the destination directory before finishing.
+- **DO NOT scan unrelated folders.** Ask the user for the exact source and destination paths first.
+- **NEVER invent IDs, `.tsx` filenames, `importPath`, or `fetch`/`result` names by hand.** Run [builder-ids.mjs](./scripts/builder-ids.mjs) for every new `pageId`, `componentId`, `rowId`, `colId`, `importPath`, and action name.
+- **ALWAYS run [validate-screen.mjs](./scripts/validate-screen.mjs)** on the destination folder before finishing.
 
 ---
 
-## Project Differences (`frontend` vs `customer-portal`)
+## Step 1 — Ask for Migration Context (Only What Is Missing)
+
+Ask in one short message:
+1. **Ruta origen** (`<srcScreenDir>`) y **ruta destino** (`<dstScreenDir>`).
+2. **Metadatos destino** (si cambian): `output`, `alias`, `template` / `templateId`, `isCorePage`.
+3. **Layout**: ¿Se conserva igual o cambia de estructura (ej. `Cards → Steps` o `Steps → Cards`)?
+4. **Endpoints / parámetros**: ¿Mantiene las mismas URLs o apunta a endpoints distintos (indica ruta del controller si hay que adaptarlo)?
+
+---
+
+## Step 2 — Generic Project-to-Project Migration Protocol
+
+1. **Compute Exact Destination Paths & New IDs via Script:**
+   - `node "<skillDir>/scripts/builder-ids.mjs" paths "<dstOutput>" "<dstAlias>"` *(add `--core` / `--edit` if applicable)* → exact `url`, `importPath`, `componentPath`.
+   - `node "<skillDir>/scripts/builder-ids.mjs" page` → brand-new `pageId` (UUID v4) so destination never collides with source in Builder `localStorage`.
+   - `node "<skillDir>/scripts/builder-ids.mjs" comp <Type> [count]` → exact `componentId`, `componentName`, `.tsx` filename for any newly added wrapper/component.
+   - `node "<skillDir>/scripts/builder-ids.mjs" action "<url1>" "<url2>"` → exact `fetch...` / `result...` names if endpoint URLs change.
+2. **Copy & Rewrite `_components/*.tsx`:**
+   - Copy the needed `_components/*.tsx` from source to destination.
+   - Rewrite **every** import referencing the source `importPath` (especially `usePageContext` from `.../PageContext`) to the exact destination `importPath` (or `../PageContext`).
+   - Update `pageContext.resolver.<resultVarName>` references if query URLs changed.
+   - Remove any `.tsx` files no longer referenced in `components.json` (Builder `removeFilesExclude` deletes stray `.tsx` files on Save).
+   - Keep `"isCustomCode": true` on any `.tsx` with custom hooks, handlers, or layout code.
+3. **Adapt Layout (If Structure Changes):**
+   - **Cards → Steps**: Wrap step cards inside `Form` → `Grid` (`isCustomCode: true`) → `Steps` (`isCustomCode: true`). **CRITICAL:** In `components.json`, the parent `Grid` MUST list in `children.cols` BOTH the `Steps` component AND every step's `Card`/`Grid` (**1 component per `col`**), even if `Grid_<id>.tsx` only renders `<Steps_<id> />`.
+   - **Steps → Cards**: Remove the `Steps`/`Grid` wrapper from `components.json` and `_components/`, place step `Card`s directly inside `Form.children.cols` (**1 component per `col`**), and add destination action buttons (e.g. `Cancel`/`Save`).
+4. **Sync All 4 JSONs & Compiled Files:**
+   - Update `page.json` (new `pageId`, destination `output`, `alias`, `url`, `template`, `templateId`, `queries`, `mutations`).
+   - Sync `query.json` ↔ `page.json.queries` (keep `"validateParams": true` on queries with optional params) and `mutation.json` ↔ `page.json.mutations` ↔ `Form.mutation`.
+   - Update `page.tsx` (`searchParams`, query calls, `resolver`), `PageContext.tsx`, `query.ts`, and `mutation.ts` (destructure and forward **all** params).
+   - Adapt backend controller/auth if destination uses different endpoints.
+5. **Mandatory Validation:**
+   ```bash
+   node "<skillDir>/scripts/validate-screen.mjs" "<dstScreenDir>"
+   ```
+   Fix all errors until `ok: true` and share the `localStorageClear` command with the user.
+
+---
+
+## Reference Example: `frontend` (Backoffice Cards) ↔ `customer-portal` (Steps)
+
+Use this table as a concrete reference when migrating between `frontend` and `customer-portal` (e.g. DWC forms):
 
 | Aspect | `frontend` (Backoffice) | `customer-portal` (Customer Portal) |
 | :--- | :--- | :--- |
@@ -28,33 +71,3 @@ Migrate screens cleanly between `frontend` (Cards) and `customer-portal` (Steps)
 | **Backend controllers** | `Website/api/controllers/claim/dwc/{index,save}.js` (`/api/v1/claim/dwc/...`) | `Website/api/controllers/endpoints/portal/dwc/{index,save}.js` (`/api/v1/portal/dwc/...`) |
 | **Backend auth** | Internal session (`Co_ClaimData` / `Co_FnolData`) | `portalPolicyAuthService.authorizePortalPolicy(req, policyID, { featureRights: ['allowClaimsAccess'] })` + `isPortal: true` |
 | **Signature (`SketchPad`)** | Read-only (`ReadOnlySignature`) | Interactive (`CustomSketchPad`) |
-
----
-
-## Migration Steps (`frontend` → `customer-portal`)
-
-1. **Portal Backend Endpoints:**
-   - Add `actions.get<Form>Data` in `Website/api/controllers/endpoints/portal/dwc/index.js`: authorize policy and delegate to `co_dwcService.<form>.getFormData({ context: 'claims', policyID, claimCode, policy, isPortal: true, portalUserID }, reportID)`.
-   - Add `actions.save<Form>Data` in `Website/api/controllers/endpoints/portal/dwc/save.js`: authorize policy, resolve claim (`Co_ClaimData`), validate params, delegate to `co_dwcService.<form>.saveFormData(...)` + `co_dwcService.logDwcHistory(...)`.
-2. **Generate New IDs & Portal Action Names via Script:**
-   - Run `node "<skillDir>/scripts/builder-ids.mjs" page` for the new `pageId`.
-   - Run `node "<skillDir>/scripts/builder-ids.mjs" comp Form`, `comp Grid`, `comp Steps` for new portal wrapper components.
-   - Run `node "<skillDir>/scripts/builder-ids.mjs" action "/api/v1/portal/dwc/index?action=get<Form>Data" "/api/v1/portal/dwc/save?action=save<Form>Data"` for exact `fetchPortalDwc...` / `resultPortalDwc...` names.
-3. **Copy & Adapt `_components/*.tsx`:**
-   - Copy source `_components/*.tsx` to destination.
-   - Rewrite every `@app/(dashboard)//dwc/<num>` import to `@app/(dashboard)//policy/dwc/<num>` (especially `PageContext`).
-   - Remove outer backoffice `Card` and `Cancel`/`Save`/`Save and Exit` buttons (and their entries from `components.json` so no orphan/stray `.tsx` remains).
-   - Update `Select` components reading `pageContext.resolver` to use `resultPortalDwcIndexActionGet<Form>Data`.
-   - Ensure `SketchPad` uses interactive `<CustomSketchPad property={_property} />` (not `ReadOnlySignature`).
-4. **Build the `Steps` Structure (Zero-Orphan Tree Rule):**
-   - `Form_<id>.tsx` (`isCustomCode: true`): read `policyID`, `claimCode`, `reportID`; load from `resolver` (fallback to `fetchPortalDwcIndexAction...`); sync `pageContext`; save via `fetchPortalDwcSaveAction...`; redirect to `/policy/dwc?policyID=...`.
-   - `Grid_<id>.tsx` (`isCustomCode: true`): renders `<Steps_<id> />`.
-   - **CRITICAL in `components.json`**: The parent `Grid` MUST list in `children.cols` BOTH the `Steps` component AND every step's `Card`/`Grid` (strictly **1 component per `col`**), even though `Grid_<id>.tsx` only renders `<Steps_<id> />`. This prevents Builder from purging steps on Save.
-   - `Steps_<id>.tsx` (`isCustomCode: true`): defines `steps` (`title`, `content: <Card_... />`, `fields: [...]`), manages `current`, per-step `form.validateFields(steps[i].fields)`, `sessionStorage` snapshot, and `Cancel`/`Previous`/`Next`/`Finish` buttons.
-5. **Sync All 4 JSONs & Compiled Files:**
-   - `page.json`, `components.json`, `query.json`, `mutation.json` + `page.tsx`, `PageContext.tsx`, `query.ts`, `mutation.ts` (all pointing to `/api/v1/portal/dwc/...`, with `"validateParams": true` on optional query params).
-6. **Mandatory Validation:**
-   ```bash
-   node "<skillDir>/scripts/validate-screen.mjs" "<DESTINATION_SCREEN_DIR>"
-   ```
-   Fix all errors until `ok: true` and share the `localStorageClear` command with the user.

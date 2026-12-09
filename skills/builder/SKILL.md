@@ -16,5 +16,5 @@ If the user passed a subcommand after `/builder` (with or without `:`):
 If the user invoked `/builder` alone (or `help` / `:help`), reply in **Spanish** with this compact one-shot card and change nothing (do not scan files):
 
 - **`/builder-screen`**: Crear o editar una pantalla nativa (`frontend` o `customer-portal`) usando `scripts/builder-ids.mjs` (IDs, nombres `.tsx` y funciones `BaseAction` exactas del Builder) y validando al final.
-- **`/builder-migrate`**: Migrar una pantalla entre `frontend` (Cards) y `customer-portal` (Steps) con sus endpoints, `Steps`/`Grid`, imports y validación.
+- **`/builder-migrate`**: Copiar o migrar una pantalla entre cualquier par de proyectos del Builder (ej. `frontend` ↔ `customer-portal`), pidiendo rutas origen/destino y validando al final.
 - **`/builder-validate`**: Ejecuta `scripts/validate-screen.mjs` sobre una pantalla (1 comp/col, cero huérfanos, coincidencia exacta de `.tsx` y archivos sobrantes, schema real de `~/Documents/GitHub/builder`, imports de `PageContext`, sincronía de JSON y comando para limpiar `localStorage`).
