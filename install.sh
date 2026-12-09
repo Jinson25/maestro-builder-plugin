@@ -7,11 +7,33 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SKILLS=(builder builder-screen builder-migrate builder-validate)
 SCRIPT_SKILLS=(builder-screen builder-migrate builder-validate)
 
+inject_manual_only() {
+  local file="$1"
+  if grep -q "disable-model-invocation:" "$file"; then
+    return
+  fi
+  local tmp
+  tmp="$(mktemp)"
+  awk '
+    BEGIN { inserted = 0 }
+    {
+      sub(/\r$/, "")
+      print
+      if (!inserted && $0 ~ /^name:[[:space:]]*/) {
+        print "disable-model-invocation: true"
+        inserted = 1
+      }
+    }
+  ' "$file" > "$tmp"
+  mv "$tmp" "$file"
+}
+
 sync_skill_scripts() {
   for skill in "${SCRIPT_SKILLS[@]}"; do
     mkdir -p "$REPO_ROOT/skills/$skill/scripts"
     cp "$REPO_ROOT/scripts/builder-ids.mjs" "$REPO_ROOT/skills/$skill/scripts/builder-ids.mjs"
     cp "$REPO_ROOT/scripts/validate-screen.mjs" "$REPO_ROOT/skills/$skill/scripts/validate-screen.mjs"
+    chmod +x "$REPO_ROOT/skills/$skill/scripts/builder-ids.mjs" "$REPO_ROOT/skills/$skill/scripts/validate-screen.mjs"
   done
 }
 
@@ -24,10 +46,7 @@ copy_skills() {
     rm -rf "$dest/$skill"
     cp -R "$REPO_ROOT/skills/$skill" "$dest/$skill"
     if [[ "$manual_only" == "true" ]]; then
-      local file="$dest/$skill/SKILL.md"
-      if ! grep -q "disable-model-invocation:" "$file"; then
-        sed -i.bak 's/^name: \(.*\)$/name: \1\ndisable-model-invocation: true/' "$file" && rm -f "$file.bak"
-      fi
+      inject_manual_only "$dest/$skill/SKILL.md"
     fi
   done
 }
@@ -59,6 +78,12 @@ install_claude() {
   echo "[OK] Claude Code skills installed -> $HOME/.claude/skills"
 }
 
+install_cursor() {
+  local root="$1"
+  copy_skills "$root/.cursor/skills" "false"
+  echo "[OK] Cursor skills installed -> $root/.cursor/skills"
+}
+
 install_universal() {
   copy_skills "$HOME/.agents/skills" "false"
   echo "[OK] Universal Agent Skills installed -> $HOME/.agents/skills"
@@ -71,6 +96,7 @@ case "$TARGET" in
   vscode-global)  install_vscode_global ;;
   vscode-project) install_vscode_project "$PROJECT_PATH" ;;
   claude)         install_claude ;;
+  cursor)         install_cursor "$PROJECT_PATH" ;;
   universal)      install_universal ;;
   all)
     install_antigravity
@@ -79,7 +105,7 @@ case "$TARGET" in
     install_claude
     ;;
   *)
-    echo "Usage: $0 [antigravity|vscode-global|vscode-project|claude|universal|all] [project_path]"
+    echo "Usage: $0 [antigravity|vscode-global|vscode-project|claude|cursor|universal|all] [project_path]"
     exit 1
     ;;
 esac

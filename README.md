@@ -39,9 +39,8 @@ Replican exactamente el código real de `~/Documents/GitHub/builder`:
 
 ---
 
-## Instalación multi-agente
+## Instalación en Windows (PowerShell)
 
-### Windows (PowerShell)
 ```powershell
 # Solo VS Code Copilot Chat (~\.copilot\skills, optimizado para modelos locales)
 .\install.ps1 -Target vscode-global
@@ -57,14 +56,35 @@ Replican exactamente el código real de `~/Documents/GitHub/builder`:
 .\install.ps1 -Target cursor -ProjectPath "C:\ruta\a\tu\repo"
 ```
 
-### macOS / Linux / Git Bash
+---
+
+## Instalación en Linux / macOS (Bash)
+
+Clona el repositorio en tu laptop Linux y ejecuta `bash install.sh` (o dale permisos con `chmod +x install.sh`):
+
 ```bash
-./install.sh all
+chmod +x install.sh
+
+# Solo VS Code Copilot Chat (~/.copilot/skills, optimizado para modelos locales)
 ./install.sh vscode-global
+
+# Solo Antigravity (~/.gemini/config/plugins/maestro-builder)
 ./install.sh antigravity
+
+# Todos los agentes locales (Antigravity + VS Code Copilot + ~/.agents/skills + Claude Code)
+./install.sh all
+
+# Por proyecto (VS Code / Copilot / .agents/skills o Cursor)
+./install.sh vscode-project /ruta/a/tu/repo
+./install.sh cursor /ruta/a/tu/repo
 ```
 
-### Instalación desde GitHub (`npx skills`)
+*(También puedes correrlo sin `chmod` usando `bash install.sh all`.)*
+
+---
+
+## Instalación desde GitHub (`npx skills`)
+
 Una vez subido este repositorio a GitHub:
 ```bash
 npx skills add <tu-usuario>/maestro-builder
