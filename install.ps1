@@ -2,16 +2,17 @@
 .SYNOPSIS
   Installs the Maestro Builder plugin/skills (with embedded deterministic Node.js
   ID generator and screen validator scripts) into Antigravity, VS Code Copilot
-  Chat (~/.copilot/skills), Claude Code, Cursor, or universal ~/.agents/skills.
+  Chat (~/.copilot/skills), Claude Code, Cursor, Codex, or universal ~/.agents/skills.
 
 .EXAMPLE
   .\install.ps1 -Target all
   .\install.ps1 -Target vscode-global
+  .\install.ps1 -Target codex
   .\install.ps1 -Target antigravity
   .\install.ps1 -Target vscode-project -ProjectPath "C:\dev\my-repo"
 #>
 param(
-  [ValidateSet("antigravity", "vscode-global", "vscode-project", "claude", "cursor", "universal", "all")]
+  [ValidateSet("antigravity", "vscode-global", "vscode-project", "claude", "cursor", "codex", "universal", "all")]
   [string]$Target = "all",
   [string]$ProjectPath = (Get-Location).Path
 )
@@ -107,6 +108,7 @@ switch ($Target) {
   "vscode-project" { Install-VSCodeProject $ProjectPath }
   "claude"         { Install-Claude }
   "cursor"         { Install-Cursor $ProjectPath }
+  "codex"          { Install-Universal }
   "universal"      { Install-Universal }
   "all" {
     Install-Antigravity
